@@ -1,0 +1,1012 @@
+diff --git a/.env b/.env
+new file mode 100644
+index 0000000..96042d4
+--- /dev/null
++++ b/.env
+@@ -0,0 +1,3 @@
++AOC_BASEURL=https://adventofcode.com
++AOC_YEAR=2025
++AOC_SESSION=deadbeaf
+\ No newline at end of file
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..8b7a093
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,6 @@
++.venv
++.vscode
++.env.local
++day*.txt
++__pycache__
++.pytest_cache
+\ No newline at end of file
+diff --git a/README.md b/README.md
+new file mode 100644
+index 0000000..8fed419
+--- /dev/null
++++ b/README.md
+@@ -0,0 +1,7 @@
++# AOC
++
++# Start new day
++
++```sh
++python -m utils DAY
++```
+\ No newline at end of file
+diff --git a/day01_part1.py b/day01_part1.py
+new file mode 100644
+index 0000000..de80cc2
+--- /dev/null
++++ b/day01_part1.py
+@@ -0,0 +1,28 @@
++from utils import get_input
++
++def do(text: str):
++    state = 50
++    zeroStates = 0
++
++    for turn in text.strip().split('\n'):
++        number = int(turn[1:])
++        if (turn.startswith('L')):
++            number = -number
++        elif (turn.startswith('R')):
++            pass
++        else:
++            raise Exception("Unknown turn type")     
++
++        newState = (state + number) % 100
++
++        print(f"{newState} = {state} + {number}")
++
++        state = newState
++
++        if state == 0:
++            zeroStates +=1
++
++    return zeroStates
++
++if __name__ == "__main__":
++    print(do(get_input(1)))
+diff --git a/day01_part1_test.py b/day01_part1_test.py
+new file mode 100644
+index 0000000..c02719a
+--- /dev/null
++++ b/day01_part1_test.py
+@@ -0,0 +1,13 @@
++from day01_part1 import do
++
++def test_test():
++    assert do("""L68
++L30
++R48
++L5
++R60
++L55
++L1
++L99
++R14
++L82""") == 3
+\ No newline at end of file
+diff --git a/day01_part2.py b/day01_part2.py
+new file mode 100644
+index 0000000..a61a18a
+--- /dev/null
++++ b/day01_part2.py
+@@ -0,0 +1,69 @@
++from utils import get_input
++
++def do(text: str, start = 50):
++    state = start
++    zeroStates = 0
++
++    for turnStr in text.strip().split('\n'):
++        turn = turnStr.strip()
++        number = int(turn[1:])
++        sign = 1
++        if (turn.startswith('L')):
++            sign = -1
++        elif (turn.startswith('R')):
++            pass
++        else:
++            raise Exception("Unknown turn type")     
++
++        newState = state + sign * number
++
++        zeroAdds = 0
++
++        if newState < 0 and state != 0:
++            zeroAdds = 1
++        elif newState > 100:
++            zeroAdds = int(newState / 100)
++
++        if newState % 100 == 0 and newState < 100 and newState != 0:
++            zeroAdds = 1
++
++        print(f"{turn}\t    {state} {'+' if sign > 0 else '-' } {number} ({zeroAdds}) = {newState % 100}")
++
++        state = newState % 100
++        zeroStates += zeroAdds
++
++    return zeroStates
++
++def do2(text: str, start = 50):
++    state = start
++    zeroStates = 0
++
++    for turnStr in text.strip().split('\n'):
++        turn = turnStr.strip()
++        number = int(turn[1:])
++        sign = 1
++
++        if (turn.startswith('L')):
++            sign = -1
++        elif (turn.startswith('R')):
++            pass
++        else:
++            raise Exception("Unknown turn type")     
++
++        zeroAdds = 0
++        newState = state
++        for i in range(1,number+1):
++            newState = (newState + sign * 1) % 100
++            if newState == 0:
++                zeroAdds += 1
++
++        print(f"{turn}\t    {state} {'+' if sign > 0 else '-' } {number} ({zeroAdds}) = {newState}")
++
++    
++        state = newState
++        zeroStates += zeroAdds
++        
++    return zeroStates
++
++if __name__ == "__main__":
++    print(do(get_input(1)))
+diff --git a/day01_part2_test.py b/day01_part2_test.py
+new file mode 100644
+index 0000000..6a0c90f
+--- /dev/null
++++ b/day01_part2_test.py
+@@ -0,0 +1,31 @@
++from day01_part2 import do, do2
++
++def test_test():
++    assert do("""L68
++L30
++R48
++L5
++R60
++L55
++L1
++L99
++R14
++L82""") == 6
++    
++def test_test_splited():
++    assert do("""L68""", 50) == 1
++    assert do("""L30""", 82) == 0
++    assert do("""R48""", 52) == 1
++    assert do("""L5""",  0 ) == 0
++    assert do("""R60""", 95) == 1
++    assert do("""L55""", 55) == 1
++    assert do("""L1""",  0)  == 0
++    assert do("""L99""", 99) == 1
++    assert do("""R14""", 0)  == 0
++    assert do("""L82""", 14) == 1
++    
++def test_test_2():
++    assert do("""R845""", 0) == 8
++
++def test_test_3():
++    assert do("""R255""", 45) == 3
+\ No newline at end of file
+diff --git a/day02_part1.py b/day02_part1.py
+new file mode 100644
+index 0000000..9b5e4e3
+--- /dev/null
++++ b/day02_part1.py
+@@ -0,0 +1,45 @@
++from utils import get_input
++
++def symmetric_gen(start=1):
++    num = start
++    while True:
++        yield num * 10 ** len(str(num)) + num
++        num+=1
++
++def do(text: str):
++    # 245284-286195,797927-983972
++    ranges = [tuple(int(a) for a in rangeStr.strip().split("-")) for rangeStr in text.strip().split(',')]
++
++    print("Ranges:", ranges)
++
++    mySum = 0
++
++    for myRange in ranges:
++        pwr = len(str(myRange[0]))
++
++        if pwr/2 - round(pwr/2) == 0:
++            start = int(myRange[0] / (10 ** round(pwr/2)))
++        else:
++            start = int(myRange[0] / (10 ** round((pwr+1)/2)))
++
++        print(myRange, start)
++        print(f"Start: {start} = {myRange[0]} / {10 ** round(pwr/2)}")
++        s = symmetric_gen(start)
++        while True:
++            cs = next(s)
++            
++            if (cs > myRange[1]):
++                break
++            
++            if myRange[0]<=cs<=myRange[1]:
++                print(f"{myRange[0]} <= {cs} <= {myRange[1]}")
++                mySum += cs
++
++        print()
++
++    print(mySum)
++    
++    return mySum
++
++if __name__ == "__main__":
++    print(do(get_input(2)))
+diff --git a/day02_part1_test.py b/day02_part1_test.py
+new file mode 100644
+index 0000000..7717a77
+--- /dev/null
++++ b/day02_part1_test.py
+@@ -0,0 +1,32 @@
++from day02_part1 import do
++
++def test_test():
++    assert do("""11-22,95-115,998-1012,1188511880-1188511890,222220-222224,
++1698522-1698528,446443-446449,38593856-38593862,565653-565659,
++824824821-824824827,2121212118-2121212124""") == 1227775554
++    
++def test_11_22():
++    assert do("11-22") == 33
++def test_95_115():
++    assert do("95-115") == 99
++def test_998_1012():
++    assert do("998-1012") == 1010
++def test_1188511880_1188511890():
++    assert do("1188511880-1188511890") == 1188511885
++def test_222220_222224():
++    assert do("222220-222224") == 222222
++def test_1698522_1698528():
++    assert do("1698522-1698528") == 0
++def test_446443_446449():
++    assert do("446443-446449") == 446446
++def test_38593856_38593862():
++    assert do("38593856-38593862") == 38593859
++def test_565653_565659():
++    assert do("565653-565659") == 0
++def test_824824821_824824827():
++    assert do("824824821-824824827") == 0
++def test_2121212118_2121212124():
++    assert do("2121212118-2121212124") == 0
++
++def test_85618_110471():
++    assert do("85618-110471") != 0
+\ No newline at end of file
+diff --git a/day02_part2.py b/day02_part2.py
+new file mode 100644
+index 0000000..2c8dbaf
+--- /dev/null
++++ b/day02_part2.py
+@@ -0,0 +1,55 @@
++from utils import get_input
++
++# 2,2
++# 11,22,33,44,55,66,77,88,99...
++# 2,3
++# 11..99, 111,222,333
++# 2,4
++# -/- 1111,1122,1133,1144
++# 2,5
++
++def symmetric_gen(l_min=2, l_max=2):
++    for l in range(max(l_min,2), l_max+1):
++        if l / 2 - round(l / 2) == 0:
++            for p in range(1, int(l / 2) + 1):
++                for c in range(10**(p-1),10**(p)):
++                    yield int(str(c)*int(l/p))
++        elif l / 3 - round(l / 3) == 0:
++            for p in range(1, int(l / 3) + 1):
++                for c in range(10**(p-1),10**(p)):
++                    yield int(str(c)*int(l/p))
++        else:
++            for i in range(1, 10):
++                yield int(str(i)*int(l))
++
++def do(text: str):
++    ranges = [
++        tuple(int(a) for a in rangeStr.strip().split("-"))
++        for rangeStr in text.strip().split(",")
++    ]
++
++    print("Ranges:", ranges)
++
++    mySum = 0
++
++    for myRange in ranges:
++        pwr_min = len(str(myRange[0]))
++        pwr_max = len(str(myRange[1]))
++        seen = set()
++        print(myRange, pwr_min, pwr_max)
++        for cs in symmetric_gen(pwr_min, pwr_max):
++            # print(cs)
++            if myRange[0] <= cs <= myRange[1] and cs not in seen:
++                print(f"{myRange[0]} <= {cs} <= {myRange[1]}")
++                mySum += cs
++            seen.add(cs)
++
++        print()
++
++    print(mySum)
++
++    return mySum
++
++
++if __name__ == "__main__":
++    print(do(get_input(2)))
+diff --git a/day02_part2_test.py b/day02_part2_test.py
+new file mode 100644
+index 0000000..354cf02
+--- /dev/null
++++ b/day02_part2_test.py
+@@ -0,0 +1,37 @@
++from day02_part2 import do, symmetric_gen
++
++def test_test():
++    assert do("""11-22,95-115,998-1012,1188511880-1188511890,222220-222224,
++1698522-1698528,446443-446449,38593856-38593862,565653-565659,
++824824821-824824827,2121212118-2121212124""") == 4174379265
++    
++def test_11_22():
++    assert do("11-22") == 33
++def test_95_115():
++    assert do("95-115") == 99+111
++def test_998_1012():
++    assert do("998-1012") == 999+1010
++def test_1188511880_1188511890():
++    assert do("1188511880-1188511890") == 1188511885
++def test_222220_222224():
++    assert do("222220-222224") == 222222
++def test_1698522_1698528():
++    assert do("1698522-1698528") == 0
++def test_446443_446449():
++    assert do("446443-446449") == 446446
++def test_38593856_38593862():
++    assert do("38593856-38593862") == 38593859
++def test_565653_565659():
++    assert do("565653-565659") == 565656
++def test_824824821_824824827():
++    assert do("824824821-824824827") == 824824824
++def test_2121212118_2121212124():
++    assert do("2121212118-2121212124") == 2121212121
++    
++def test_307_1038():
++    assert do("1-21") == 11
++    
++def test_symgen():
++    [print(i) for i in symmetric_gen(9,9)]
++    
++    assert False
+diff --git a/day03_part1.py b/day03_part1.py
+new file mode 100644
+index 0000000..b4ef352
+--- /dev/null
++++ b/day03_part1.py
+@@ -0,0 +1,26 @@
++from utils import get_input
++
++
++
++def do(text: str):
++    packs = [ tuple([int(n) for n in pack.strip()]) for pack in text.strip().splitlines() ]
++    
++    mySum = 0
++    
++    for pack in packs:
++        max_start = 0
++        max_end = 0
++        
++        for i, n in enumerate(pack[0:-1]):
++            if n > max_start:
++                max_start = n
++                max_end = max(pack[i+1:])
++                
++                
++        print(max_start, max_end)
++        mySum += max_start * 10 + max_end
++    
++    return mySum
++
++if __name__ == "__main__":
++    print(do(get_input(3)))
+diff --git a/day03_part1_test.py b/day03_part1_test.py
+new file mode 100644
+index 0000000..9c0ea7d
+--- /dev/null
++++ b/day03_part1_test.py
+@@ -0,0 +1,21 @@
++from day03_part1 import do
++
++def test_test():
++    assert do("""
++        987654321111111
++        811111111111119
++        234234234234278
++        818181911112111
++    """) == 357
++    
++def test_987654321111111():
++    assert do("987654321111111") == 98
++    
++def test_811111111111119():
++    assert do("811111111111119") == 89
++    
++def test_234234234234278():
++    assert do("234234234234278") == 78
++    
++def test_818181911112111():
++    assert do("818181911112111") == 92
+\ No newline at end of file
+diff --git a/day03_part2.py b/day03_part2.py
+new file mode 100644
+index 0000000..d281b10
+--- /dev/null
++++ b/day03_part2.py
+@@ -0,0 +1,44 @@
++from utils import get_input
++from functools import cache
++
++# > time python day03_part2.py                                                                                                                                                                                                 personal/aoc2026
++# https://adventofcode.com
++# 2025
++# 173065202451341
++# python day03_part2.py  0.54s user 0.06s system 96% cpu 0.622 total
++
++# > time python day03_part2.py                                                                                                                                                                                                 personal/aoc2026
++# https://adventofcode.com
++# 2025
++# 173065202451341
++# python day03_part2.py  93.78s user 0.22s system 99% cpu 1:34.31 total
++
++@cache
++def get_next_max(pack, start, level, max_l) -> int:
++    first_max = 0
++    second_max = 0
++    for i, n in enumerate(pack[start:]):
++        if n > first_max:
++            if (level < max_l):
++                local_second_max = get_next_max(pack, start+i+1, level+1, max_l)
++                if local_second_max > 0:
++                    first_max = n
++                    second_max = local_second_max
++            else:
++                first_max = n
++        
++    return first_max * 10**len(str(second_max)) + second_max if level < max_l else first_max
++
++def do(text: str):
++    packs = [ tuple([int(n) for n in pack.strip()]) for pack in text.strip().splitlines() ]
++    
++    mySum = 0
++    
++    for pack in packs:
++        max_num = get_next_max(pack, 0, 1, 12)
++        mySum += max_num
++    
++    return mySum
++
++if __name__ == "__main__":
++    print(do(get_input(3)))
+diff --git a/day03_part2_test.py b/day03_part2_test.py
+new file mode 100644
+index 0000000..6859b8b
+--- /dev/null
++++ b/day03_part2_test.py
+@@ -0,0 +1,21 @@
++from day03_part2 import do
++
++def test_test():
++    assert do("""
++        987654321111111
++        811111111111119
++        234234234234278
++        818181911112111
++    """) == 3121910778619
++    
++def test_987654321111111():
++    assert do("987654321111111") == 987654321111
++    
++def test_811111111111119():
++    assert do("811111111111119") == 811111111119
++    
++def test_234234234234278():
++    assert do("234234234234278") == 434234234278
++    
++def test_818181911112111():
++    assert do("818181911112111") == 888911112111
+\ No newline at end of file
+diff --git a/day04_part1.py b/day04_part1.py
+new file mode 100644
+index 0000000..7d95779
+--- /dev/null
++++ b/day04_part1.py
+@@ -0,0 +1,51 @@
++from utils import get_input
++from math import log10
++
++def printGrid(g: tuple[str], l: int):
++    maxL = int(log10(len(g)))+1
++    for i in range(0, len(g), l):
++        print(f"{str(i).rjust(maxL,'0')}: {''.join(g[i : i + l])}")
++
++
++def getIndex(x, y, l, r):
++    if x < 0 or y < 0 or x >= l or y >= r:
++        return None
++    return y * l + x
++
++def do(text: str):
++    text = text.strip()
++    l = text.find("\n")
++    g = tuple(text.replace("\n", "").replace(" ", ""))
++    print(l)
++    printGrid(g, l)
++    
++    rg = list(g)
++
++    checks = ((-1, +1), (0, +1), (1, 1), (-1, 0), (+1, 0), (-1, -1), (0, -1), (+1, -1))
++
++    mySum = 0
++    
++    L = int(len(g) / l)
++
++    for y in range(0, L):
++        for x in range(0, l):
++            if g[getIndex(x, y, l, L)] != "@":
++                continue
++            
++            neighbors = [offset for offset in [getIndex(x + cx, y + cy, l, L) for cx, cy in checks] if offset]
++            
++            # print(neighbors)
++            
++            if sum([1 if g[offset] == "@" else 0 for offset in neighbors]) < 4:
++                rg[getIndex(x,y,l, L)] = "x"
++                mySum += 1
++                
++    print()
++    printGrid(rg, l)
++    print(mySum)
++    
++    return mySum
++
++
++if __name__ == "__main__":
++    print(do(get_input(4)))
+diff --git a/day04_part1_test.py b/day04_part1_test.py
+new file mode 100644
+index 0000000..40fbe01
+--- /dev/null
++++ b/day04_part1_test.py
+@@ -0,0 +1,22 @@
++from day04_part1 import do
++
++def test_test():
++    assert do("""
++        ..@@.@@@@.
++        @@@.@.@.@@
++        @@@@@.@.@@
++        @.@@@@..@.
++        @@.@@@@.@@
++        .@@@@@@@.@
++        .@.@.@.@@@
++        @.@@@.@@@@
++        .@@@@@@@@.
++        @.@.@@@.@.
++        """) == 13
++    
++def test_test2():
++    assert do("""
++        ..@
++        @@@
++        @@@
++        """) == 4
+diff --git a/day04_part2.py b/day04_part2.py
+new file mode 100644
+index 0000000..ce94b1d
+--- /dev/null
++++ b/day04_part2.py
+@@ -0,0 +1,62 @@
++from utils import get_input
++from math import log10
++import time
++
++def printGrid(g: tuple[str], l: int):
++    maxL = int(log10(len(g)))+1
++    for i in range(0, len(g), l):
++        print(f"{str(i).rjust(maxL,'0')}: {''.join(g[i : i + l])}")
++
++
++def getIndex(x, y, l, r):
++    if x < 0 or y < 0 or x >= l or y >= r:
++        return None
++    return y * l + x
++
++def reduceRolls(g, l) -> tuple[tuple, int]:
++    rg = list(g)
++
++    checks = ((-1, +1), (0, +1), (1, 1), (-1, 0), (+1, 0), (-1, -1), (0, -1), (+1, -1))
++
++    mySum = 0
++    
++    L = int(len(g) / l)
++
++    for y in range(0, L):
++        for x in range(0, l):
++            if g[getIndex(x, y, l, L)] != "@":
++                continue
++            
++            neighbors = [offset for offset in [getIndex(x + cx, y + cy, l, L) for cx, cy in checks] if offset]
++            
++            if sum([1 if g[offset] == "@" else 0 for offset in neighbors]) < 4:
++                rg[getIndex(x,y,l, L)] = "."
++                mySum += 1
++                
++    return mySum, tuple(rg)
++    
++
++def do(text: str):
++    text = text.strip()
++    l = text.find("\n")
++    g = tuple(text.replace("\n", "").replace(" ", ""))
++    printGrid(g, l)
++    
++    mySum = 0
++    
++    next = g
++    while True:
++        r, next = reduceRolls(next, l)
++        printGrid(next, l)
++        print(-r)
++        print()
++        if r == 0: 
++            break
++        mySum += r
++        time.sleep(1)
++    
++    return mySum
++
++
++if __name__ == "__main__":
++    print(do(get_input(4)))
+diff --git a/day04_part2_test.py b/day04_part2_test.py
+new file mode 100644
+index 0000000..cc4b6f0
+--- /dev/null
++++ b/day04_part2_test.py
+@@ -0,0 +1,22 @@
++from day04_part2 import do
++
++def test_test():
++    assert do("""
++        ..@@.@@@@.
++        @@@.@.@.@@
++        @@@@@.@.@@
++        @.@@@@..@.
++        @@.@@@@.@@
++        .@@@@@@@.@
++        .@.@.@.@@@
++        @.@@@.@@@@
++        .@@@@@@@@.
++        @.@.@@@.@.
++        """) == 43
++    
++def test_test2():
++    assert do("""
++        ..@
++        @@@
++        @@@
++        """) == 5
+diff --git a/day05_part1.py b/day05_part1.py
+new file mode 100644
+index 0000000..cb8187f
+--- /dev/null
++++ b/day05_part1.py
+@@ -0,0 +1,25 @@
++from utils import get_input
++
++def do(text: str):
++    freshStr, idsStr = text.strip().split('\n\n')
++    
++    ids = [int(id.strip()) for id in idsStr.splitlines() if id.strip()]
++    ranges = [tuple([int(a) for a in range.strip().split('-')]) for range in freshStr.splitlines() if range.strip()]
++    
++    print(ids)
++    print(ranges)
++    
++    mySum = 0
++    
++    for id in ids:
++        for range in ranges:
++            print(f"{range[0]} <= {id} <= {range[1]} - {range[0] <= id <= range[1]}")
++            if range[0] <= id <= range[1]:
++                mySum += 1
++                break
++            
++    
++    return mySum
++
++if __name__ == "__main__":
++    print(do(get_input(5)))
+diff --git a/day05_part1_test.py b/day05_part1_test.py
+new file mode 100644
+index 0000000..19f325e
+--- /dev/null
++++ b/day05_part1_test.py
+@@ -0,0 +1,15 @@
++from day05_part1 import do
++
++def test_test():
++    assert do("""3-5
++10-14
++16-20
++12-18
++
++1
++5
++8
++11
++17
++32
++""") == 3
+diff --git a/day05_part2.py b/day05_part2.py
+new file mode 100644
+index 0000000..838bb70
+--- /dev/null
++++ b/day05_part2.py
+@@ -0,0 +1,95 @@
++from enum import unique
++from utils import get_input
++from math import log10
++from itertools import combinations
++
++
++def printRanges(ranges):
++    maxW = max([max(r[0], r[1]) for r in ranges])
++    for range in ranges:
++        s = str("." * (range[0] - 1))
++        s += str("-" * (range[1] - range[0] + 1))
++        s += str("." * (maxW - range[1]))
++        s += f" : {range[0]}-{range[1]}"
++        print(s)
++
++
++def splitRanges(a, b):
++    # ...---...
++    # ...---...
++    if a[0] == b[0] and a[1] == b[1]:
++        return True, [(a[0], b[1])]
++
++    # ...----...
++    # ....--....
++    if (a[0] <= b[0] <= a[1]) and (a[0] <= b[1] <= a[1]):
++        return True, [(min(a[0], b[0]), max(a[1], b[1]))]
++
++    # ..---....
++    # ...---...
++    if a[0] < b[0] < a[1]:
++        return True, [
++            (a[0], b[0] - 1),
++            (b[0], min(a[1], b[1])),
++            (min(a[1], b[1]) + 1, max(a[1], b[1])),
++        ]
++
++    # ....---...
++    # ...---...
++    if b[0] < a[0] < b[1]:
++        return True, [
++            (b[0], a[0] - 1),
++            (a[0], min(a[1], b[1])),
++            (min(a[1], b[1]) + 1, max(a[1], b[1])),
++        ]
++
++    return False, [a, b]
++
++def isContains(a, b):
++    # ...---...
++    # ...---...
++    if a[0] == b[0] and a[1] == b[1]:
++        return True
++
++    # ...----...
++    # ....--....
++    if (a[0] <= b[0] <= a[1]) and (a[0] <= b[1] <= a[1]):
++        return True
++    
++    return False
++
++def do(text: str):
++    freshStr, *rest = text.strip().split("\n\n")
++
++    ranges = [
++        tuple([int(a) for a in range.strip().split("-")])
++        for range in freshStr.splitlines()
++        if range.strip()
++    ]
++
++    printRanges(ranges)
++    print()
++
++    mySum = 0
++
++    result = [ranges[0]]
++
++    # printRanges(uniqueRanges)
++    for rangeB in ranges[1:]:
++        print("Add:")
++        printRanges([rangeB])
++        print()
++        newResult = []
++        for rangeA in result:
++            overlaped, ranges = splitRanges(rangeA,rangeB) 
++            
++        
++        
++    print("Result")
++    # printRanges(newRanges)
++
++    return mySum
++
++
++if __name__ == "__main__":
++    print(do(get_input(5)))
+diff --git a/day05_part2_test.py b/day05_part2_test.py
+new file mode 100644
+index 0000000..a9ce121
+--- /dev/null
++++ b/day05_part2_test.py
+@@ -0,0 +1,20 @@
++from day05_part2 import do
++
++def test_test():
++    assert do("""3-5
++10-14
++16-20
++12-18
++
++1
++5
++8
++11
++17
++32
++""") == 14
++
++
++def test_test2():
++    assert do("""3-5
++            10-14""") == 14
+diff --git a/requirements.txt b/requirements.txt
+new file mode 100644
+index 0000000..e69de29
+diff --git a/utils.py b/utils.py
+new file mode 100644
+index 0000000..7c59d77
+--- /dev/null
++++ b/utils.py
+@@ -0,0 +1,106 @@
++import os
++import sys
++
++from dotenv import load_dotenv
++from lxml import html
++from requests import get
++
++load_dotenv('.env.local')
++load_dotenv('.env')
++
++print(os.getenv("AOC_BASEURL"))
++print(os.getenv("AOC_YEAR"))
++
++cookies = dict(session=os.getenv("AOC_SESSION"))
++
++def responseCache(fileNameTpl="./cache"):
++    def decorator(func):
++        def wrapper(*args, **kwargs):
++            fileName = fileNameTpl.format(*args,**kwargs)
++            try:
++                file = open(fileName, "r")
++                content = file.read()
++                file.close()
++                print("Read from", fileName)
++                return content
++            except FileNotFoundError:
++                print(f"No file {fileName}")
++            
++            content = func(*args, **kwargs)
++            file = open(fileName, "w")
++            file.write(content)
++            file.close()
++            return content
++        return wrapper
++    return decorator
++    
++
++@responseCache(fileNameTpl="./day_{}_input.txt")
++def get_input(day, year=os.getenv("AOC_YEAR")):
++    res = get(f"{os.getenv('AOC_BASEURL')}/{year}/day/{day}/input", cookies=cookies, verify=False)
++    return res.text
++
++@responseCache(fileNameTpl="./day_{}_example_input.txt")
++def get_example_input(day, year=os.getenv("AOC_YEAR")):
++    res = get(f"{os.getenv('AOC_BASEURL')}/{year}/day/{day}", cookies=cookies, verify=False)
++    print(res.url)
++    
++    if not res.ok:
++        raise Exception(f"Error {res.status_code} {res.text}")
++    
++    doc = html.fromstring(res.text)
++    result = doc.xpath("//pre/code/text()")    
++    return result[0]
++    
++    
++if __name__ == "__main__":
++    day = sys.argv[1]
++    
++    dayStr="0"+day if int(day) < 9 else str(day)
++    
++    second = False
++    try: 
++        with open(f"./day{dayStr}_part1.py", "x") as file:
++            file.write(f"""from utils import get_input
++
++def do(text: str):
++    return 0
++
++if __name__ == "__main__":
++    print(do(get_input({day})))
++""")
++    except FileExistsError:
++        print("Part 1 already exist")
++        second = True
++        
++    try: 
++        content = f"""from day{dayStr}_part1 import do
++
++def test_test():
++    assert do(\"\"\"{get_example_input(day)}\"\"\") != 0
++"""
++        with open(f"./day{dayStr}_part1_test.py", "x") as file:
++            file.write(content)
++    except FileExistsError:
++        print("Part 1 test already exist")
++        second = True
++        
++    if second:
++        try:
++            with open(f"./day{dayStr}_part1.py","r") as orig:
++                with open(f"./day{dayStr}_part2.py","x") as target:
++                    target.write(orig.read())
++        except FileExistsError:
++            print("Part 2 already exist")
++                
++        try:
++            with open(f"./day{dayStr}_part1_test.py","r") as orig:
++                with open(f"./day{dayStr}_part2_test.py","x") as target:
++                    target.write(orig.read().replace(f"from day{dayStr}_part1", f"from day{dayStr}_part2"))
++        except FileExistsError:
++            print("Part 2 test already exist")
++        
++    
++    
++        
++        
+\ No newline at end of file
